@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "id": "local-hello",
+  "name": "Local Hello",
+  "targets": ["sun50i", "bcm2711", "rv1126b"],
+  "minApp": "3.1.1-dev.2026120405",
+  "fields": [
+    {
+      "id": "message",
+      "label": "Message",
+      "kind": "text",
+      "help": "A greeting saved in the application's private data directory."
+    }
+  ]
+}
