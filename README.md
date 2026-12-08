@@ -6,7 +6,7 @@ This repository hosts BliKVM App Center packages and the tools for building and 
 
 ## Build and install a local app
 
-This workflow requires BliKVM firmware with local app support. The commands below use Go and a POSIX shell on your development computer. The example targets the V4 preview System and App version `3.1.1-dev.2026120405`.
+This workflow requires BliKVM firmware with local app support. The commands below use Go and a POSIX shell on your development computer. The example package sets its minimum System version to `3.1.1-dev.2026120405`. Full access requires a System and App version that supports this permission.
 
 ```sh
 mkdir -p build/local-hello/bin
@@ -20,16 +20,18 @@ go run ./tools/package-app.go \
 The tool creates a reusable local Ed25519 publisher key on the first run, signs the package, and prints the public key fingerprint. The default key is `blikvm-apps/publisher.pem` under your user configuration directory. Use `-key /path/to/publisher.pem` for a separate publisher identity. Keep a secure backup of the private key. App updates reuse the same key. Share the package and fingerprint with testers.
 
 1. On the device, open **App Center → Installed → Upload application package**.
-2. Upload `blikvm-local-hello-1.0.0-arm64.tar.gz`. Compare the publisher fingerprint shown on the device with the one the tool printed. Choose **Trust and install** to authorize that publisher on this device.
+2. Upload `blikvm-local-hello-1.0.0-arm64.tar.gz` and compare the publisher fingerprint with the one the tool printed. On a device that supports full access, choose **Grant full access and install**. On older firmware, choose **Trust and install** to install the app with restricted permissions.
 3. Open the installed app and enable it. The example saves its message in its persistent app data directory.
 
-For an update, change the code, increase `-version`, and package it with the same publisher key. App Center uses the existing trust record. Remove a trusted publisher in App Center to disable its apps and revoke future installs. Installers can confirm a publisher again if they choose to trust it later.
+To grant full access to an app you previously installed with restricted permissions, upload the same signed package again and choose **Grant full access and install**. App Center stops the existing instance before granting access. Open the app and enable it when you are ready to run it.
+
+For an update, change the code, increase `-version`, and package it with the same publisher key. App Center retains existing full-access permission for that app. Removing a trusted publisher disables its apps and revokes trust for future installs.
 
 ## Local package layout
 
 - `app.json` declares the app ID, display name, supported targets, minimum BliKVM App version, and optional settings fields. The packaging option `-min-os` declares the minimum System version.
 - `bin/controller` is a statically linked Linux ARM64 program. The example implements the `serve`, `config`, `status`, `connect` and `disconnect` lifecycle actions.
-- The local runtime exposes a read-only package and writable per-app state and runtime directories through `BLIKVM_EXTENSION_STATE` and `BLIKVM_EXTENSION_RUN`. The preview runs controllers without root privileges or external network access.
+- Use `BLIKVM_EXTENSION_STATE` and `BLIKVM_EXTENSION_RUN` for the app's persistent data and runtime files. Apps granted full access run as root and use the device's network, including access to the LAN and internet when the device can reach them. Keep the `serve` controller in the foreground and have it stop its subprocesses when it exits. The restricted runtime uses a read-only package, writable per-app directories, and an isolated network.
 - The packaging tool adds the publisher public key and signed manifest. The package contains the files needed for installation. Keep the private key and generated archive outside the payload directory.
 
 ## Contribute an app
